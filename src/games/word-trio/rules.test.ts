@@ -9,10 +9,14 @@ describe.each([2, 3])('%i陣営', teamCount => {
     expect(state.teams.flat().sort()).toEqual(ids);
     const rounds = Math.ceil(count / teamCount);
     expect(state.deals).toHaveLength(rounds);
-    for (const deal of state.deals) expect(deal.board).toHaveLength(25);
+    for (const deal of state.deals) {
+      expect(deal.board).toHaveLength(25);
+      expect(deal.targets.map(words => words.length)).toEqual(teamCount === 3 ? [8, 7, 6] : [9, 8]);
+    }
     expect(new Set(state.deals.flatMap(d => d.board)).size).toBe(25 * rounds);
     const senders = new Set<string>();
     while (state.phase !== 'finished') {
+      if (state.progress!.revealed.length === 0) expect(state.team).toBe(0);
       const target = state.deals[state.round].targets[state.team];
       const view = toPrivateState(state, '');
       const answerer = state.teams[state.team].find(id => id !== view.sender)!;
@@ -21,8 +25,8 @@ describe.each([2, 3])('%i陣営', teamCount => {
       if (view.sender) {
         senders.add(view.sender);
         expect(Object.keys(toPrivateState(state, view.sender).labels)).toHaveLength(25);
-        expect(() => applyAction(state, answerer, 'clue', { word: '連想', count: 2 }, 'invalid')).toThrow();
-        state = applyAction(state, view.sender, 'clue', { word: '連想', count: 2 }, String(state.revision));
+        expect(() => applyAction(state, answerer, 'clue', { word: '連想', count: Math.min(2, view.limit) }, 'invalid')).toThrow();
+        state = applyAction(state, view.sender, 'clue', { word: '連想', count: Math.min(2, view.limit) }, String(state.revision));
       } else {
         expect(view.clue).toBeTruthy();
       }
@@ -48,12 +52,12 @@ it('1枚を宣言すると2枚目まで回答できる', () => {
   expect(state.team).toBe(1);
 });
 
-it.each([0, 1, 2, 3, 4, 5])('即敗北カードを各盤面に指定した枚数だけ配置する（%i枚）', dangerCount => {
+it.each([0, 1, 2, 3])('即敗北カードを各盤面に指定した枚数だけ配置する（%i枚）', dangerCount => {
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
   let state = createGameState(ids, Math.random, 'match', { teamCount: 3, dangerCount });
   for (const deal of state.deals) {
     expect(deal.danger).toHaveLength(dangerCount);
-    expect(new Set([...deal.targets.flat(), ...deal.danger!]).size).toBe(15 + dangerCount);
+    expect(new Set([...deal.targets.flat(), ...deal.danger!]).size).toBe(21 + dangerCount);
   }
   const [author, player] = state.teams[0];
   expect(Object.keys(toPrivateState(state, author).labels)).toHaveLength(25);

@@ -79,7 +79,7 @@ export function createGameState(ids: string[], random: () => number, matchId: st
   const options = settings as { teamCount?: unknown; dangerCount?: unknown } | null;
   const teamCount = typeof settings === 'number' ? settings : options?.teamCount;
   const dangerCount = typeof settings === 'number' ? 1 : options?.dangerCount;
-  if (typeof dangerCount !== 'number' || !Number.isInteger(dangerCount) || dangerCount < 0 || dangerCount > 5) throw Error('即敗北カードは0〜5枚で指定してください');
+  if (typeof dangerCount !== 'number' || !Number.isInteger(dangerCount) || dangerCount < 0 || dangerCount > (teamCount === 3 ? 3 : 5)) throw Error('即敗北カードは0〜' + (teamCount === 3 ? 3 : 5) + '枚で指定してください');
   if (ids.length < 4 || ids.length > 9 || new Set(ids).size !== ids.length) throw Error('4〜9人で開始してください');
   if (teamCount !== 2 && teamCount !== 3) throw Error('2陣営か3陣営を選んでください');
   const teams: string[][] = Array.from({ length: teamCount }, () => []);
@@ -90,8 +90,10 @@ export function createGameState(ids: string[], random: () => number, matchId: st
     const groups = deck.slice(round * 8, (round + 1) * 8);
     const senders = teams.map(team => team.length > 1 ? team[round] ?? null : null);
     const board = shuffle(groups.flatMap(([, ...words]) => words), random).slice(0, 25);
-    const targets = teams.map((_, i) => board.slice(i * 5, i * 5 + 5));
-    const danger = board.slice(teamCount * 5, teamCount * 5 + dangerCount);
+    const targets = teamCount === 3 ? [board.slice(0, 8), board.slice(8, 15), board.slice(15, 21)] : [board.slice(0, 9), board.slice(9, 17)];
+
+    const occupied = teamCount === 3 ? 21 : 17;
+    const danger = board.slice(occupied, occupied + dangerCount);
     return { board: shuffle(board, random), targets, hints: [], senders, danger };
   });
   const state: State = { game: 'word-trio', matchId, revision: 0, processedActionIds: [], turnOrder: ids,
@@ -122,22 +124,18 @@ function finishTurn(s: State) {
   p.turns[s.team]++;
   const alive = s.teams.map((_, i) => i).filter(i => !p.out.includes(i));
   const deal = s.deals[s.round];
-  for (let step = 1; alive.length > 1 && step <= s.teams.length; step++) {
-    const next = (s.team + step) % s.teams.length;
-    if (alive.includes(next) && p.turns[next] < 2 && deal.targets[next].some(w => !p.revealed.includes(w))) {
-      s.team = next;
-      prepareTurn(s);
-      return;
-    }
+  const winner = alive.length === 1 ? alive[0] : alive.find(i => deal.targets[i].every(w => p.revealed.includes(w)));
+  if (winner === undefined) {
+    do { s.team = (s.team + 1) % s.teams.length; } while (p.out.includes(s.team));
+    prepareTurn(s);
+    return;
   }
-  const highest = Math.max(...alive.map(i => p.found[i]));
-  const winners = alive.filter(i => p.found[i] === highest);
-  winners.forEach(i => s.scores[i]++);
-  s.lastResult += ' ／ 盤面の勝者：' + winners.map(i => ['赤', '青', '緑'][i]).join('・');
+  s.scores[winner]++;
+  s.lastResult += ' ／ 盤面の勝者：' + ['赤', '青', '緑'][winner];
   if (s.round === s.deals.length - 1) s.phase = 'finished';
   else {
     s.round++;
-    s.team = s.round % s.teams.length;
+    s.team = 0;
     s.progress = newBoard(s.teams.length);
     prepareTurn(s);
   }
@@ -177,8 +175,9 @@ export function applyAction(current: State, actor: string, action: string, value
     s.picks.push(value);
     if (s.progress) {
       const p = s.progress;
-      p.revealed.push(value);
-      const hit = deal.targets[s.team].includes(value);
+      const owner = deal.targets.findIndex(words => words.includes(value));
+      if (owner < 0 || owner === s.team) p.revealed.push(value);
+      const hit = owner === s.team;
       if (hit) p.found[s.team]++;
       if (deal.danger?.includes(value)) p.out.push(s.team);
       s.lastResult = ['赤', '青', '緑'][s.team] + '「' + value + '」：' + cardLabel(deal, value);

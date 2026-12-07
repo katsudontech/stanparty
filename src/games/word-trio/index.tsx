@@ -69,14 +69,14 @@ export function WordTrioGame({ roomState, myUserId, onBackToLobby }: Props) {
     {error && <p role="alert">{error} {snapshotAvailable && <button onClick={retry}>更新</button>}</p>}
     {!state && <section className={panel}>{host && !snapshotAvailable ? <>
       <h2 className="text-lg font-bold">陣営数を選ぶ</h2>
-      <div className="my-3 flex gap-2">{[2, 3].map(n => <button key={n} aria-pressed={count === n} className={count === n ? 'button-primary' : 'button-secondary'} onClick={() => setCount(n)}>{n}陣営</button>)}</div>
-      <label className="mb-3 block">即敗北カードの枚数　<select value={dangerCount} onChange={e => setDangerCount(Number(e.target.value))}>{[0, 1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}枚</option>)}</select></label>
+      <div className="my-3 flex gap-2">{[2, 3].map(n => <button key={n} aria-pressed={count === n} className={count === n ? 'button-primary' : 'button-secondary'} onClick={() => { setCount(n); if (n === 3) setDangerCount(current => Math.min(current, 3)); }}>{n}陣営</button>)}</div>
+      <label className="mb-3 block">即敗北カードの枚数　<select value={dangerCount} onChange={e => setDangerCount(Number(e.target.value))}>{Array.from({ length: count === 3 ? 4 : 6 }, (_, i) => i).map(n => <option key={n} value={n}>{n}枚</option>)}</select></label>
       <p>メンバーは均等に抽選します。1人陣営のヒントはアプリが担当します。</p>
       <button className="button-primary mt-3" disabled={starting} onClick={async () => { setStarting(true); try { await initialize(count, dangerCount); } catch { /* Error shown above. */ } finally { setStarting(false); } }}>陣営を決めて始める</button>
     </> : <p>{snapshotAvailable ? '盤面を読み込み中…' : 'ホストが陣営数を選んでいます。'}</p>}</section>}
     {state && <>
       <p className="font-bold">{state.phase === 'finished' ? '最終結果' : '第' + (state.round + 1) + 'ラウンド ／ 全' + state.roundCount + 'ラウンド'}</p>
-      {state.fixed && <p>即敗北カード {state.dangerCount}枚 ／ 各陣営は盤面ごとに最大2手番</p>}
+      {state.fixed && <p>即敗北カード {state.dangerCount}枚 ／ 自陣のお題を先に集めきれば1勝点</p>}
       <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(' + state.teams.length + ', minmax(0, 1fr))' }}>
         {state.teams.map((ids, i) => <section key={i} className="rounded-lg border-t-4 bg-white p-2" style={{ borderColor: colors[i] }}>
           <h2 className="font-bold">{names[i]} ／ {state.scores[i]}点</h2>
@@ -88,6 +88,6 @@ export function WordTrioGame({ roomState, myUserId, onBackToLobby }: Props) {
       {state.phase === 'finished' ? <section className={panel}><h2 className="text-2xl font-black">{names.filter((_, i) => state.scores[i] === Math.max(...state.scores)).join('・')}陣営の勝利！</h2>{host && <button className="button-primary mt-3" onClick={onBackToLobby}>ロビーに戻る</button>}</section>
         : <Turn key={state.matchId + ':' + state.revision} state={state} me={myUserId} send={action} />}
     </>}
-    <details className={panel}><summary className="font-bold">遊び方と得点</summary><p className="mt-2">25枚のうち各陣営に5枚ずつお題があります。出題役は全配置を見て、好きな自陣の単語を結ぶヒント1語と狙う数を送ります。正解を続けると、狙う数＋1枚までめくれます。回答役は1枚ずつ確定。外すと手番終了、即敗北カードならその盤面から脱落します。</p><p className="mt-2">各陣営は最大2手番。生き残った陣営の中で自陣の的中枚数が最多なら1勝点（同数は全員）。最後の1陣営になればその場で1勝点です。新しい盤面で出題役を交代し、一周した時点の合計勝点で競います。1人陣営や出題を一周した陣営にはアプリがヒントを出します。</p></details>
+    <details className={panel}><summary className="font-bold">遊び方と得点</summary><p className="mt-2">毎ラウンド赤が先攻です。2陣営戦は赤9枚・青8枚、3陣営戦は赤8枚・青7枚・緑6枚です。出題役は全配置を見て、好きな自陣の単語を結ぶヒント1語と狙う数を送ります。正解を続けると、狙う数＋1枚までめくれます。回答役は1枚ずつ確定。外すと手番終了、即敗北カードならその盤面から脱落します。</p><p className="mt-2">手番を繰り返し、自陣のお題を最初に全部集めた陣営が1勝点。相手のお題を選ぶと所属が判明して手番が終わり、その札は盤面に残ります。最後の1陣営になればその場で1勝点です。新しい盤面で出題役を交代し、一周した時点の合計勝点で競います。1人陣営や出題を一周した陣営にはアプリがヒントを出します。</p></details>
   </div>;
 }
