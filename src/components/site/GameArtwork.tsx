@@ -89,6 +89,12 @@ export function GameArtwork({ gameId, className = '' }: GameArtworkProps) {
     );
   }
 
+  if (gameId === 'word-trio') {
+    return <div className={className + ' flex aspect-[4/3] items-center justify-center gap-1'} role="img" aria-label="三色のことばの手紙">
+      {['#a23e2c', '#315c92', '#276345'].map((color, i) => <span aria-hidden="true" key={color} className="text-5xl" style={{ color, transform: 'rotate(' + (i - 1) * 12 + 'deg)' }}>✉</span>)}
+    </div>;
+  }
+
   if (gameId === 'skull') {
     return (
       <div className={`${className} flex aspect-[4/3] items-center justify-center gap-1`} role="img" aria-label="花とドクロのディスク">

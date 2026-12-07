@@ -17,6 +17,7 @@ import { AiBarenaiDrawingGame } from '@/games/ai-barenai-drawing';
 import { PinchHintGame } from '@/games/pinch-hint';
 import { CarbonatedShakeGame } from '@/games/carbonated-shake';
 import { ShittakaburiShowGame } from '@/games/shittakaburi-show';
+import { WordTrioGame } from '@/games/word-trio';
 import { SkullRoomGame } from '@/games/skull';
 import { AiueBattleGame } from '@/games/aiue-battle';
 import { CriminalDancesGame } from '@/games/criminal-dances';
@@ -142,7 +143,7 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
         );
     }
 
-    if (roomState.status === 'playing' || (roomState.status === 'finished' && ['criminal-dances', 'aiue-battle', 'shittakaburi-show', 'skull'].includes(roomState.game_type))) {
+    if (roomState.status === 'playing' || (roomState.status === 'finished' && ['criminal-dances', 'aiue-battle', 'shittakaburi-show', 'word-trio', 'skull'].includes(roomState.game_type))) {
         const headerActions = <RoomHeaderActions isHost={isHost} onEnd={handleBackToLobby} />;
         if (roomState.game_type === 'fake-artist') {
             return withReactions(
@@ -228,6 +229,10 @@ export default function RoomPage({ params }: { params: Promise<{ roomId: string 
                     <SkullRoomGame roomState={roomState} myUserId={myUserId} onBackToLobby={handleBackToLobby} />
                 </GameWrapper>
             );
+        }
+
+        if (roomState.game_type === 'word-trio') {
+            return withReactions(<GameWrapper headerActions={headerActions} players={players} myUserId={myUserId} showPlayerBar={false}><WordTrioGame roomState={roomState} myUserId={myUserId} onBackToLobby={handleBackToLobby} /></GameWrapper>);
         }
 
         if (roomState.game_type === 'shittakaburi-show') {

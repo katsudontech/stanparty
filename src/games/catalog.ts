@@ -1,4 +1,4 @@
-export type PlayableGameId = 'fake-artist' | 'coyote' | 'ito' | 'ai-barenai' | 'ai-barenai-drawing' | 'pinch-hint' | 'carbonated-shake' | 'criminal-dances' | 'aiue-battle' | 'shittakaburi-show' | 'skull';
+export type PlayableGameId = 'fake-artist' | 'coyote' | 'ito' | 'ai-barenai' | 'ai-barenai-drawing' | 'pinch-hint' | 'carbonated-shake' | 'criminal-dances' | 'aiue-battle' | 'shittakaburi-show' | 'skull' | 'word-trio';
 
 export interface GameSeoCopy {
   title: string;
@@ -348,6 +348,17 @@ export const GAME_CATALOG: readonly GameCatalogEntry[] = [
       { title: '結果を確かめる', body: '宣言の枚数ぶん花が出れば成功。ドクロが出ると失敗し、自分のドクロなら自分で、他の人のドクロならランダムで1枚を失います。' },
     ],
     tips: ['場の枚数まで宣言できます', '自分の山は長押しで確認できます', '2回成功するか最後まで残ると勝ちです'],
+  },
+  {
+    id: 'word-trio', name: 'ことばポスト', shortName: 'ことばポスト',
+    genres: ['ことば', '推理'], playMode: 'online-with-call',
+    seo: { title: 'ことばポスト Web版｜チームで遊ぶ連想ゲーム', description: '4〜9人でスマホを使い、ヒントから自陣営のお題を探すゲームです。', heading: 'ことばポスト', intro: 'ブラウザで陣営に分かれ、ひとことのヒントから味方のお題を探します。', ctaLabel: 'ことばポスト' },
+    catchphrase: 'ひとことで、どこまで届く？', summary: '2陣営か3陣営に分かれて、味方のヒントから秘密の単語を探します。',
+    description: ['毎ラウンド盤面に12語が並び、各陣営に秘密の2語が届きます。', '1語を確実に当てるか、2語をまとめて狙うか。3ラウンドの合計点を競います。'],
+    players: '4〜9人', minPlayers: 4, maxPlayers: 9, duration: '約10〜15分', difficulty: 'かんたん', mood: 'チーム連想', accent: '#31655b', softColor: '#d7ede5',
+    funPoints: ['1語から複数の意味を連想', '出題役は交代制', '1人陣営も回答に参加'], goodFor: ['友達と通話で遊ぶ', 'チームで相談する'],
+    steps: [{title: '陣営を決める', body: 'ホストが2陣営か3陣営を選ぶとメンバーを自動で割り振ります。'}, {title: 'ヒントを送る', body: '出題役がスマホでヒントを1語入力し、狙う数を選びます。'}, {title: 'お題を探す', body: '手番の陣営の回答役が相談し、単語を1枚ずつ確定します。'}, {title: '得点を集計', body: '1語狙いは正解で2点。2語狙いは片方で1点、両方で3点。3ラウンドで合計を競います。'}],
+    tips: ['盤面の単語をヒントに使うことはできません', '1人陣営にはアプリからヒントが届きます', '回答の確定前に味方と相談できます'],
   },
 ] as const;
 
