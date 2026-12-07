@@ -7,7 +7,11 @@ describe.each([2, 3])('%i陣営', teamCount => {
     let state = createGameState(ids, Math.random, 'match', teamCount);
     expect(state.teams).toHaveLength(teamCount);
     expect(state.teams.flat().sort()).toEqual(ids);
-    expect(new Set(state.deals.flatMap(d => d.board)).size).toBe(36);
+    const rounds = Math.ceil(count / teamCount);
+    expect(state.deals).toHaveLength(rounds);
+    for (const deal of state.deals) expect(deal.board).toHaveLength(25);
+    expect(new Set(state.deals.flatMap(d => d.board)).size).toBe(25 * rounds);
+    const senders: string[] = [];
     while (state.phase !== 'finished') {
       const target = state.deals[state.round].targets[state.team];
       const view = toPrivateState(state, '');
@@ -15,6 +19,7 @@ describe.each([2, 3])('%i陣営', teamCount => {
       expect(toPublicState(state)).not.toHaveProperty('deals');
       expect(toPrivateState(state, answerer).targets).toEqual([]);
       if (view.sender) {
+        senders.push(view.sender);
         expect(toPrivateState(state, view.sender).targets).toEqual(target);
         expect(() => applyAction(state, answerer, 'clue', { word: '連想', count: 2 }, 'invalid')).toThrow();
         state = applyAction(state, view.sender, 'clue', { word: '連想', count: 2 }, String(state.revision));
@@ -25,7 +30,8 @@ describe.each([2, 3])('%i陣営', teamCount => {
         state = applyAction(state, answerer, 'guess', word, String(state.revision));
       }
     }
-    expect(state.scores).toEqual(Array(teamCount).fill(9));
+    expect(senders.sort()).toEqual(state.teams.filter(team => team.length > 1).flat().sort());
+    expect(state.scores).toEqual(Array(teamCount).fill(rounds * 3));
   });
 });
 

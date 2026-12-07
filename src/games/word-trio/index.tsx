@@ -30,7 +30,7 @@ function Turn({ state, me, send }: { state: PrivateState; me: string; send: Send
       <button className="button-primary" disabled={busy || !word.trim()}>ヒントを送る</button>
     </form> : <p className="my-3">出題役がヒントを考えています。</p>)}
     {state.phase === 'guess' && <p className="my-3" aria-live="polite">{state.sender ? 'ヒント' : 'アプリのヒント'} <strong className="text-xl">{state.clue}</strong> ／ あと{state.count - state.picks.length}語</p>}
-    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-5 gap-1 sm:gap-2">
       {state.board.map(w => <button key={w} disabled={!guessing || busy || state.picks.includes(w)} aria-pressed={selected === w}
         className={'min-h-14 break-words rounded-lg border-2 px-1 font-bold ' + (state.picks.includes(w) ? 'bg-slate-200' : selected === w || state.targets.includes(w) ? 'bg-amber-200 border-amber-700' : 'bg-white')}
         onClick={() => select(w)}>{w}{state.picks.includes(w) && ' ✓'}</button>)}
@@ -55,7 +55,7 @@ export function WordTrioGame({ roomState, myUserId, onBackToLobby }: Props) {
       <button className="button-primary mt-3" disabled={starting} onClick={async () => { setStarting(true); try { await initialize(count); } catch { /* Error shown above. */ } finally { setStarting(false); } }}>陣営を決めて始める</button>
     </> : <p>{snapshotAvailable ? '盤面を読み込み中…' : 'ホストが陣営数を選んでいます。'}</p>}</section>}
     {state && <>
-      <p className="font-bold">{state.phase === 'finished' ? '最終結果' : '第' + (state.round + 1) + 'ラウンド ／ 全3ラウンド'}</p>
+      <p className="font-bold">{state.phase === 'finished' ? '最終結果' : '第' + (state.round + 1) + 'ラウンド ／ 全' + state.roundCount + 'ラウンド'}</p>
       <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(' + state.teams.length + ', minmax(0, 1fr))' }}>
         {state.teams.map((ids, i) => <section key={i} className="rounded-lg border-t-4 bg-white p-2" style={{ borderColor: colors[i] }}>
           <h2 className="font-bold">{names[i]} ／ {state.scores[i]}点</h2>
@@ -66,6 +66,6 @@ export function WordTrioGame({ roomState, myUserId, onBackToLobby }: Props) {
       {state.phase === 'finished' ? <section className={panel}><h2 className="text-2xl font-black">{names.filter((_, i) => state.scores[i] === Math.max(...state.scores)).join('・')}陣営の勝利！</h2>{host && <button className="button-primary mt-3" onClick={onBackToLobby}>ロビーに戻る</button>}</section>
         : <Turn key={state.matchId + ':' + state.revision} state={state} me={myUserId} send={action} />}
     </>}
-    <details className={panel}><summary className="font-bold">遊び方と得点</summary><p className="mt-2">各陣営には盤面の中から秘密の2語が届きます。出題役は1語のヒントと狙う数を送信。味方は相談して1枚ずつ確定します。1語狙いは的中で2点。2語狙いは片方で1点、両方で3点です。盤面の単語はヒントに使えません。</p><p className="mt-2">全陣営が回答したら盤面を入れ替え、出題役を交代します。1人の陣営にはアプリが2語分のヒントを出します。3ラウンドの合計点で勝負し、同点は同順位です。</p></details>
+    <details className={panel}><summary className="font-bold">遊び方と得点</summary><p className="mt-2">各陣営には盤面の中から秘密の2語が届きます。出題役は1語のヒントと狙う数を送信。味方は相談して1枚ずつ確定します。1語狙いは的中で2点。2語狙いは片方で1点、両方で3点です。盤面の単語はヒントに使えません。</p><p className="mt-2">全陣営が回答したら盤面を入れ替え、出題役を交代します。1人陣営と、先に全員が出題を終えた陣営には、アプリがヒントを出します。各陣営の出題役が一周したら合計点で勝負し、同点は同順位です。</p></details>
   </div>;
 }
