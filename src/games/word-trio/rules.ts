@@ -149,6 +149,7 @@ export function toPublicState(s: State) {
 export function toPrivateState(s: State, actor: string) {
   const deal = s.deals[s.round];
   return { ...toPublicState(s), board: deal.board, teams: s.teams, team: s.team, round: s.round, roundCount: s.deals.length, scores: s.scores,
+    remainingGuesses: s.count + Number(!!s.progress) - s.picks.length,
     fixed: !!s.progress, dangerCount: deal.danger?.length ?? 0, senders: deal.senders ?? [],
     revealed: s.progress?.revealed ?? [], out: s.progress?.out ?? [], found: s.progress?.found ?? [],
     labels: Object.fromEntries(deal.board.filter(w => s.progress && (deal.senders?.includes(actor) || s.progress.revealed.includes(w))).map(w => [w, cardLabel(deal, w)])),
@@ -181,7 +182,8 @@ export function applyAction(current: State, actor: string, action: string, value
       if (hit) p.found[s.team]++;
       if (deal.danger?.includes(value)) p.out.push(s.team);
       s.lastResult = ['赤', '青', '緑'][s.team] + '「' + value + '」：' + cardLabel(deal, value);
-      if (!hit || s.picks.length === s.count) finishTurn(s);
+      const allFound = deal.targets[s.team].every(w => p.revealed.includes(w));
+      if (!hit || allFound || s.picks.length >= s.count + 1) finishTurn(s);
     } else if (s.picks.length === s.count) {
       const hits = s.picks.filter(w => deal.targets[s.team].includes(w)).length;
       const points = s.count === 1 ? hits * 2 : hits + Number(hits === 2);

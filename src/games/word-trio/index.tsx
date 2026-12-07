@@ -28,10 +28,24 @@ function Turn({ state, me, send }: { state: PrivateState; me: string; send: Send
     {state.phase === 'clue' && (state.sender === me ? <form className="my-4 grid gap-2" onSubmit={e => { e.preventDefault(); void submit('clue', { word, count: answerCount }); }}>
       <p>自陣営のお題 <strong>{state.targets.join('・')}</strong></p>
       <label>ヒントの単語<input className="block w-full rounded border bg-white p-2" maxLength={24} value={word} onChange={e => setWord(e.target.value)} /></label>
-      <label>狙う数 <select value={answerCount} onChange={e => setCount(Number(e.target.value))}>{Array.from({ length: state.limit }, (_, i) => <option key={i} value={i + 1}>{i + 1}枚</option>)}</select></label>
+      <fieldset disabled={busy}>
+        <legend className="mb-2 font-bold">狙う数</legend>
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: state.limit }, (_, i) => i + 1).map(n =>
+            <label key={n} className="cursor-pointer">
+              <input className="peer sr-only" type="radio" name="target-count" checked={answerCount === n} onChange={() => setCount(n)} value={n} />
+              <span className="grid min-h-11 min-w-11 place-items-center rounded-lg border-2 bg-white px-2 font-bold peer-checked:border-[var(--ink)] peer-checked:bg-[var(--ink)] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">{n}枚</span>
+            </label>)}
+        </div>
+        {state.fixed && <p className="mt-2 text-sm">最大{answerCount + 1}枚までめくれます</p>}
+      </fieldset>
       <button className="button-primary" disabled={busy || !word.trim()}>ヒントを送る</button>
     </form> : <p className="my-3">出題役がヒントを考えています。</p>)}
-    {state.phase === 'guess' && <p className="my-3" aria-live="polite">{state.sender ? 'ヒント' : 'アプリのヒント'} <strong className="text-xl">{state.clue}</strong> ／ あと{state.count - state.picks.length}語</p>}
+    {state.phase === 'guess' && <div className="my-4 rounded-lg bg-amber-50 p-3" aria-live="polite">
+      <p className="text-sm">{state.sender ? 'ヒント' : 'アプリのヒント'}</p>
+      <p className="my-1 break-words text-2xl font-black">{state.clue} <span className="tabular-nums">{state.count}</span></p>
+      <p className="text-sm">あと{state.remainingGuesses}枚までめくれます</p>
+    </div>}
     <div className="grid grid-cols-5 gap-1 sm:gap-2">
       {state.board.map(w => <button key={w} disabled={!guessing || busy || state.picks.includes(w) || state.revealed.includes(w)} aria-pressed={selected === w}
         className={'min-h-14 break-words rounded-lg border-2 px-1 font-bold ' + (state.picks.includes(w) ? 'bg-slate-200' : selected === w || state.targets.includes(w) ? 'bg-amber-200 border-amber-700' : 'bg-white')}
@@ -74,6 +88,6 @@ export function WordTrioGame({ roomState, myUserId, onBackToLobby }: Props) {
       {state.phase === 'finished' ? <section className={panel}><h2 className="text-2xl font-black">{names.filter((_, i) => state.scores[i] === Math.max(...state.scores)).join('・')}陣営の勝利！</h2>{host && <button className="button-primary mt-3" onClick={onBackToLobby}>ロビーに戻る</button>}</section>
         : <Turn key={state.matchId + ':' + state.revision} state={state} me={myUserId} send={action} />}
     </>}
-    <details className={panel}><summary className="font-bold">遊び方と得点</summary><p className="mt-2">25枚のうち各陣営に5枚ずつお題があります。出題役は全配置を見て、好きな自陣の単語を結ぶヒント1語と回答上限を送ります。回答役は1枚ずつ確定。外すと手番終了、即敗北カードならその盤面から脱落します。</p><p className="mt-2">各陣営は最大2手番。生き残った陣営の中で自陣の的中枚数が最多なら1勝点（同数は全員）。最後の1陣営になればその場で1勝点です。新しい盤面で出題役を交代し、一周した時点の合計勝点で競います。1人陣営や出題を一周した陣営にはアプリがヒントを出します。</p></details>
+    <details className={panel}><summary className="font-bold">遊び方と得点</summary><p className="mt-2">25枚のうち各陣営に5枚ずつお題があります。出題役は全配置を見て、好きな自陣の単語を結ぶヒント1語と狙う数を送ります。正解を続けると、狙う数＋1枚までめくれます。回答役は1枚ずつ確定。外すと手番終了、即敗北カードならその盤面から脱落します。</p><p className="mt-2">各陣営は最大2手番。生き残った陣営の中で自陣の的中枚数が最多なら1勝点（同数は全員）。最後の1陣営になればその場で1勝点です。新しい盤面で出題役を交代し、一周した時点の合計勝点で競います。1人陣営や出題を一周した陣営にはアプリがヒントを出します。</p></details>
   </div>;
 }

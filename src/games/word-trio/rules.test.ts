@@ -26,7 +26,7 @@ describe.each([2, 3])('%i陣営', teamCount => {
       } else {
         expect(view.clue).toBeTruthy();
       }
-      const answers = target.filter(w => !state.progress!.revealed.includes(w)).slice(0, state.count);
+      const answers = target.filter(w => !state.progress!.revealed.includes(w)).slice(0, state.count + 1);
       for (const word of answers) {
         state = applyAction(state, answerer, 'guess', word, String(state.revision));
       }
@@ -36,12 +36,15 @@ describe.each([2, 3])('%i陣営', teamCount => {
   });
 });
 
-it('1枚を指定すると的中後に手番が移る', () => {
+it('1枚を宣言すると2枚目まで回答できる', () => {
   let state = createGameState(['a', 'b', 'c', 'd'], Math.random, 'match', 2);
   const [sender, answerer] = state.teams[0];
   state = applyAction(state, sender, 'clue', { word: '連想', count: 1 }, 'clue');
   state = applyAction(state, answerer, 'guess', state.deals[0].targets[0][0], 'guess');
-  expect(state.progress!.found).toEqual([1, 0]);
+  expect(state.team).toBe(0);
+  expect(toPrivateState(state, answerer)).toMatchObject({ count: 1, remainingGuesses: 1 });
+  state = applyAction(state, answerer, 'guess', state.deals[0].targets[0][1], 'bonus');
+  expect(state.progress!.found).toEqual([2, 0]);
   expect(state.team).toBe(1);
 });
 
