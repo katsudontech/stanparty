@@ -39,12 +39,12 @@ export function useWordTrio(room: RoomState) {
     acceptSnapshot(await callApi({ action: 'snapshot' }));
   }, [acceptSnapshot, callApi, snapshotAvailable]);
 
-  const initialize = useCallback(async (teamCount: number) => {
+  const initialize = useCallback(async (teamCount: number, dangerCount: number) => {
     if (initializeInFlight.current) return;
     initializeInFlight.current = true;
     setError(null);
     try {
-      acceptSnapshot(await callApi({ action: 'initialize', value: teamCount }));
+      acceptSnapshot(await callApi({ action: 'initialize', value: { teamCount, dangerCount } }));
     } catch (caught: unknown) {
       setError(errorMessage(caught));
       throw caught;

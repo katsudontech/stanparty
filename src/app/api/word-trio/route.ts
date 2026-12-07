@@ -75,7 +75,7 @@ export async function POST(request: Request) {
       }
       return Response.json({ data: await privateSnapshot(supabase, room.id, actorId) });
     }
-    if (!['clue', 'guess'].includes(action)) return jsonError('Unsupported action');
+    if (!['clue', 'guess', 'pass'].includes(action)) return jsonError('Unsupported action');
     if (!['playing', 'finished'].includes(room.status)) return jsonError('Game is not active', 409);
     const id = actionId(body.actionId);
 
