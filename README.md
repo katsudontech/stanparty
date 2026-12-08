@@ -4,170 +4,88 @@
 
 [StanPartyで遊ぶ](https://stanparty.katsudon.app)
 
+## ロビーで選べるゲーム
+
+| ゲーム（実装へのリンク） | 人数 | 遊び方 |
+| --- | --- | --- |
+| [エセ芸術家 ニューヨークへ行く](src/games/fake-artist/) | 3〜10人 | 一人一筆ずつ絵を描き、お題を知らずに描いていた人を投票で当てる。 |
+| [Coyote Online Forehead](src/games/coyote/) | 2〜10人 | スマホを額に掲げ、周りの人のカードから場の合計を予想する。 |
+| [ito クモノイト2.0](src/games/ito/) | 2〜14人 | 自分の数字をお題に沿った言葉でたとえ、全員のカードを小さい順に並べる。 |
+| [AIにバレるな！](src/games/ai-barenai/) | 2〜14人 | 人間の回答者にだけ伝わるヒントを考え、AIに先を越される前にお題を当てる。 |
+| [AIにバレるな！お絵かき版](src/games/ai-barenai-drawing/) | 2〜14人 | 絵を少しずつ描き足して、人間に伝わりAIには見破られにくい絵を目指す。 |
+| [ピンチにひらめき！](src/games/pinch-hint/) | 2〜10人 | 手札のアイテムでピンチを切り抜ける方法を発表し、ほかの人がアリかナシかに投票する。 |
+| [炭酸シェイク！](src/games/carbonated-shake/) | 2〜14人 | 順番にスマホを振って得点を伸ばし、炭酸が吹き出す前に次の人へ渡す。 |
+| [犯人は踊る](src/games/criminal-dances/) | 3〜8人 | 手札の交換で人から人へ移る犯人カードの持ち主を推理する。 |
+| [あいうえバトル](src/games/aiue-battle/) | 2〜8人 | かなを一文字ずつ宣言して相手の言葉を開き、自分の言葉が最後まで残れば勝ち。 |
+| [知ったかぶりショー](src/games/shittakaburi-show/) | 3〜14人 | 選ばれた言葉を全員が知っているふりで説明し、本当の出題者を見抜く。 |
+| [スカル](src/games/skull/) | 3〜6人 | 伏せた花とドクロを読み合い、花だけを何枚めくれるか宣言する。 |
+| [ことばポスト](src/games/word-trio/) | 4〜9人 | 2陣営または3陣営に分かれ、出題役のヒントから盤面にある自陣のお題を探す。 |
+
+参加人数に合うゲームから順にロビーに表示します。人数条件と遊び方は[ゲームカタログ](src/games/catalog.ts)で管理しています。ワンナイト人狼には開発中の画面がありますが、ロビーの選択肢には含まれていません。
+
 ## 開発について
 
 生成AIを使って個人で開発しています。遊び方や画面の仕様は自分で決め、設計案の比較やコードの生成、デバッグ、リファクタリングにはAIを使っています。変更を取り込むときは差分を読み、意図した遊び方になっているかを実際の画面で確認しています。
 
 たとえばコヨーテでは、自分のカードを周りの人にだけ見せるため、スマホを額に当てて遊びます。その持ち方でも誤って宣言しにくいように、宣言の操作はダブルタップにしました。
 
-## 主な機能
+## アプリの仕組み
 
-- **ルームの作成・参加**\
-  名前とルーム名を入力してルームを作成できます。ほかの参加者は、公開ルームの一覧または共有されたURLから参加できます。
+- **ルーム**　ホストがルームを作り、参加者は名前を決めて入室します。公開ルームは一覧から、非公開ルームは招待URLから参加できます。ロビーや参加者管理は全ゲームで共通です。[待機画面](src/components/shared/WaitingRoom.tsx)
+- **複数端末の同期**　現在のゲームと進行状態をルームに保存し、描画や投票などの操作はゲームに応じてイベントとして記録します。画面はSupabase Realtimeで変更を購読します。[イベントの購読処理](src/hooks/useGameEvents.ts)
+- **秘密の手札**　たとえば「スカル」は全員に見える場の状態と、本人だけに見せるディスクの情報を分けています。認証付きAPIが参加者を確認し、その人向けの状態を返します。[スカルの実装メモ](src/games/skull/README.md)
+- **スマホ対応**　ホーム画面への追加、オフライン時の案内、コヨーテでの画面消灯防止に対応しています。
 
-- **公開・非公開ルームの設定**\
-  ルームを一覧に表示する公開ルームと、共有URLを知っている利用者だけが参加できる非公開ルームを選択できます。
+Next.js・React・TypeScriptで画面とサーバーAPIを実装し、SupabaseのPostgreSQL、匿名認証、Realtimeを利用しています。公開先はVercelです。[依存パッケージ](package.json)
 
-- **リアルタイムなゲーム進行**\
-  Supabase Realtimeを利用し、参加者、ゲームの状態、描画内容、投票などを参加者間で同期します。
+## ローカルで起動する
 
-- **エセ芸術家 ニューヨークへ行く**\
-  出題者、芸術家、エセ芸術家に役割を分け、一人一筆ずつ絵を描いてエセ芸術家を見つけるゲームです。役割分担、お題選択、描画、投票、結果発表までアプリ上で進行できます。
+Node.js 20.19以上、npm、Supabaseプロジェクトを用意します。
 
-- **Coyote Online Forehead**\
-  各自のスマートフォンを額に掲げ、ほかの参加者のカードだけを見ながら場の合計値を予想するゲームです。カード配布、コヨーテ宣言、勝敗判定、ライフ管理までリアルタイムで進行します。
-
-- **ito（クモノイト2.0）**\
-  1〜100の秘密の数字をお題に沿った言葉でたとえ、全員のカードを小さい順に並べる協力ゲームです。ランダム・自由入力のお題選択、複数枚配布、共同での並べ替え、完成確認、ショーダウンまでリアルタイムで進行します。
-
-- **AIにバレるな！**\
-  お題を知らない回答者へみんなでヒントを出し、AIより先にお題を当てるオリジナルゲームです。ヒントの公開、AIの推測、人間とAIの判定までリアルタイムで進行します。
-
-- **待機ルームでのゲーム選択**\
-  参加者の接続状況を確認しながら、ホストが遊ぶゲームを選択して開始できます。
-
-- **PWA対応**\
-  対応ブラウザではホーム画面へインストールして、アプリのように起動できます。通信できない状態で開いた場合は、専用のオフライン案内を表示します。
-
-## 技術スタック
-
-| 分類                 | 技術                                     | 用途                                             |
-| -------------------- | ---------------------------------------- | ------------------------------------------------ |
-| フロントエンド       | Next.js 16.3 / React 19.2 / TypeScript 5 | 画面表示、ルーティング、ルーム・ゲーム状態の管理 |
-| スタイリング         | Tailwind CSS 4                           | スマートフォン向けUIの構築                       |
-| データベース         | Supabase PostgreSQL                      | ルーム、参加者、ゲーム状態、ゲームイベントの保存 |
-| 認証                 | Supabase Anonymous Sign-Ins              | アカウント登録を必要としない参加者の識別         |
-| リアルタイム通信     | Supabase Realtime                        | 参加者、ゲーム状態、描画、投票などの同期         |
-| DB処理・アクセス制御 | PostgreSQL RPC / RLS                     | ルーム操作、ゲーム操作の検証とアクセス制御       |
-| 描画                 | react-sketch-canvas                      | エセ芸術家の描画画面                             |
-| ブラウザAPI          | Service Worker / Screen Wake Lock API / localStorage | PWA・オフライン案内、画面消灯防止、端末内保存 |
-| テスト               | Vitest                                   | Coyoteとitoのルール処理の単体テスト              |
-| インフラ             | Vercel                                   | Webアプリのホスティングとデプロイ                |
-| 品質管理             | ESLint / TypeScript                      | 静的解析と型チェック                             |
-
-## 技術的な工夫・苦労した点
-
-### 1. 複数のゲームを追加できる共通基盤
-
-**課題:**\
-ゲームごとにルーム作成、参加者管理、待機画面、リアルタイム通信などを個別実装すると、重複する処理が増え、新しいゲームを追加するたびに同じ機能を作り直す必要があります。一方、ゲームのルールや画面遷移まで共通化すると、それぞれのゲーム固有の処理を扱いにくくなります。
-
-**対応:**\
-ルーム、参加者、待機画面、ゲーム選択、接続状態の管理を共通機能として実装し、各ゲームの型定義、状態管理、ルール、画面コンポーネントを`src/games`以下に分離しました。
-
-ルームには現在選択されているゲームとゲーム状態を保存し、共通のルーム画面から対応するゲームコンポーネントを表示する構成にしています。
-
-**結果:**\
-共通機能を再利用しながら、ゲーム固有のルールや画面を独立して実装できるようになりました。同じルーム基盤の上へ、新しいゲームを追加しやすい構成になりました。
-
-### 2. ゲーム状態と操作イベントのリアルタイム同期
-
-**課題:**\
-ゲームの進行段階や設定などの現在状態に加え、エセ芸術家の描画や投票のように、参加者の操作を順番に蓄積するデータもリアルタイムで同期する必要がありました。
-
-すべての情報を一つのデータとして毎回更新すると、同時操作による競合や、必要以上に大きなデータの更新が発生する可能性があります。
-
-**対応:**\
-現在のフェーズや役割など、ゲーム全体の状態は`rooms.game_state`へ保存し、描画や投票などの操作は`game_events`へイベントとして記録する構成にしました。
-
-Supabase Realtimeでルームとイベントの変更を購読し、自分の操作によって発生したイベントは重複して反映しないように制御しています。
-
-**結果:**\
-ゲーム全体の状態と、描画・投票などの連続した操作を用途に応じて分けながら、複数端末へリアルタイムに反映できるようになりました。
-
-### 3. Coyote Online Foreheadの共通基盤への移植
-
-**課題:**\
-Coyote Online Foreheadは、もともと[別のリポジトリ](https://github.com/katsudontech/coyote-online-forehead)で単独のWebアプリとして開発していました。
-
-StanPartyへ追加するには、専用のルーム、参加者テーブル、ゲーム進行処理をそのまま持ち込むのではなく、StanPartyの共通ルーム、匿名認証、ゲーム状態、Realtime通信へ適合させる必要がありました。
-
-**対応:**\
-ゲーム固有の画面とルールを`src/games/coyote`へ移し、参加者情報とゲーム状態をStanPartyの共通データ構造へ統合しました。
-
-移植にあわせて、カードの合計値計算やラウンドの勝敗判定をUIから独立した純粋関数へ分離し、Vitestによる単体テストを追加しました。また、スマートフォンを額に掲げて遊ぶ操作、誤操作を防ぐダブルタップでのコヨーテ宣言、ゲーム中の画面消灯防止といった元アプリの特徴も引き継いでいます。
-
-**結果:**\
-単独で動作していたゲームを、StanPartyのゲームの一つとして共通のルームから遊べるようになりました。ルール処理をUIから分離したことで、動作を確認しやすくなり、今後の変更にも対応しやすくなりました。
-
-### 4. 匿名参加とゲーム操作の権限制御
-
-**課題:**\
-待ち時間にすぐ遊べることを優先すると、メールアドレスなどを使ったアカウント登録は参加の負担になります。一方、利用者を識別しなければ、ルーム外の第三者による操作や、参加者による不正なゲーム進行を防ぐことができません。
-
-**対応:**\
-Supabaseの匿名認証を利用し、アカウント登録画面を設けずに、それぞれの参加者へ認証済みのユーザーIDを割り当てています。
-
-データベースではRLSとPostgreSQL RPCを利用し、ルームへの参加、メンバーの削除、設定変更、描画、投票、コヨーテ宣言などの操作について、ルームへの所属、ホスト権限、現在のフェーズ、手番を検証しています。
-
-また、公開ルームの一覧にはゲーム状態や参加者情報を直接公開せず、一覧表示に必要な情報だけを持つデータを参照しています。
-
-**結果:**\
-利用者は名前を入力するだけで参加できる一方、認証された参加者とホストだけが、それぞれ許可された範囲の操作を実行できるようになりました。
-
-## 品質・セキュリティ
-
-### 品質
-
-- TypeScriptによる型チェックと、ESLintによる静的解析を実施しています。
-- Coyoteとitoのルール処理をUIから分離し、Vitestによる単体テストを実装しています。
-- ゲーム全体の状態と、描画・投票などのイベントを分けて保存し、リアルタイム更新時の責務を明確にしています。
-- ルームや参加者に関する共通処理と、ゲーム固有の処理をディレクトリ単位で分離しています。
-- Vercelへのデプロイ時にNext.jsの本番ビルドを実行しています。
-
-### セキュリティ
-
-- Supabaseの匿名認証を利用し、アカウント登録なしでも参加者ごとに認証済みのユーザーIDを割り当てています。
-- RLSを有効にし、ルーム情報とゲームイベントを所属メンバーだけが取得できるようにしています。
-- ルーム設定や参加者の削除など、管理に関する操作をホストだけに制限しています。
-- 描画、投票、コヨーテ宣言、itoのカード配置・並べ替え・完成確認などについて、ルーム所属や現在のフェーズをデータベース側でも検証しています。
-- 公開ルームの一覧には、ルーム名、ゲーム、参加人数など、一覧表示に必要な情報だけを公開しています。参加者情報やゲームの内部状態は含めていません。
-- Realtime Presenceのチャンネルを非公開にし、ルームの参加者だけが接続状態を共有できるようにしています。
-- Supabaseの公開用anon keyのみをクライアントで使用し、強い権限を持つservice role keyは使用していません。
-
-## ローカルでの起動方法
-
-### 必要な環境
-
-- Node.js 20.19以上
-- npm
-- Supabaseプロジェクト
-- Supabase Anonymous Sign-Ins
-- Supabase Realtime
-
-### セットアップ
-
-リポジトリを複製し、依存パッケージをインストールします。
-
-```bash
+```sh
 git clone https://github.com/katsudontech/stanparty.git
 cd stanparty
-npm install
+npm ci
 ```
 
-`.env.example`を参考にプロジェクト直下へ`.env.local`を作成し、SupabaseのProject URL、公開用anon key、サイトの公開URLを設定します。
+[.env.example](.env.example) をプロジェクト直下の `.env.local` にコピーし、利用する機能に合わせて値を設定します。
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-SUPABASE_SERVICE_ROLE_KEY=
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-3.5-flash-lite
-CRON_SECRET=
+| 用途 | 環境変数 |
+| --- | --- |
+| ブラウザからのSupabase接続 | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+| サイトの公開URL | `NEXT_PUBLIC_SITE_URL`（ローカルでは `http://localhost:3000`） |
+| ゲームAPI・ルームリアクションなどのサーバー処理 | `SUPABASE_SERVICE_ROLE_KEY` |
+| AIが回答するゲーム | `GEMINI_API_KEY`、`GEMINI_MODEL` |
+| 任意の定期Keep-alive | `CRON_SECRET` |
+
+service roleキー、GeminiのAPIキー、Cronのシークレットはサーバー側にだけ設定します。
+
+**データベースの前提**　匿名サインインとRealtimeを有効にし、既存の基本テーブルを用意してからマイグレーションを適用します。[最初のSQL](supabase/migrations/20260812000000_anonymous_auth_rls.sql) は既存の `public.rooms` と `public.game_events` を更新するため、空のSupabaseプロジェクトにそのまま適用すると失敗します。基本スキーマを用意した環境では、次の手順で[保留中のマイグレーション](supabase/migrations/)を確認・適用します。
+
+```sh
+supabase link --project-ref <PROJECT_REF>
+supabase db push --dry-run
+supabase db push
+npm run dev
 ```
 
-本番環境では`NEXT_PUBLIC_SITE_URL`へ、`https://`から始まる実際の公開URLを設定してください。この値はOG画像、`sitemap.xml`、`robots.txt`に利用します。Vercelでは未設定の場合、Production Deployment URLを使用します。
+ブラウザで [localhost:3000](http://localhost:3000) を開きます。
+
+## テストと静的チェック
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+Vitestではゲームルールのほか、[待機ルーム](src/components/shared/WaitingRoom.test.tsx)、[再接続](src/hooks/reconnection.test.ts)、[ゲームAPI](src/app/api/skull/route.test.ts)もテストしています。SQLの動作をPGliteで検証する[データベーステスト](src/games/skull/database.test.mjs)もあります。
+
+## 運用・ゲーム別のメモ
+
+<details>
+<summary>Keep-alive、リアクション配信、古いデータの自動削除</summary>
 
 ### cron-job.orgによるSupabase Keep-alive
 
@@ -182,32 +100,6 @@ cron-job.orgでは次のようにジョブを作成します。
 
 成功時はHTTP 200で`{"ok":true}`が返ります。401の場合はヘッダーまたはシークレットの不一致、500の場合はVercelのSupabase設定、503の場合は一時的なSupabase障害を確認してください。
 
-Supabaseでは匿名認証を有効にし、ルーム、ユーザー、ゲームイベントを保存するデータベースを用意します。
-
-リポジトリ内の次のマイグレーションを、ファイル名の順番で適用します。
-
-```text
-supabase/migrations/20260812000000_anonymous_auth_rls.sql
-supabase/migrations/20260812010000_game_action_permissions.sql
-supabase/migrations/20260812020000_harden_coyote_player_keys.sql
-supabase/migrations/20260812030000_create_room_rpc.sql
-supabase/migrations/20260824000000_add_ito_game_actions.sql
-supabase/migrations/20260827000000_enforce_game_player_count_on_start.sql
-supabase/migrations/20260827010000_fix_fake_artist_game_actions.sql
-supabase/migrations/20260828000000_default_rooms_private.sql
-supabase/migrations/20260828010000_schedule_stale_data_cleanup.sql
-supabase/migrations/20260829000000_add_ai_barenai.sql
-supabase/migrations/20260829010000_ai_barenai_host_progression.sql
-supabase/migrations/20260829020000_ai_barenai_answer_history.sql
-supabase/migrations/20260829030000_ai_barenai_ai_reaction.sql
-supabase/migrations/20260830000000_ai_barenai_drawing.sql
-supabase/migrations/20260831000000_fix_ai_barenai_drawing_progression.sql
-supabase/migrations/20260907000000_add_pinch_hint.sql
-supabase/migrations/20260915000000_room_reactions.sql
-supabase/migrations/20260917000000_persist_fake_artist_votes.sql
-supabase/migrations/20260917010000_fix_stale_data_cleanup.sql
-```
-
 `20260915000000_room_reactions.sql` はSupabase RealtimeのBroadcast読み取りポリシーとクライアントの直接送信を拒否するポリシーを追加します。利用開始前に開発・検証用DBでマイグレーションを適用し、Realtimeが有効であることを確認してください。既存の`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`に加え、サーバー環境の`SUPABASE_SERVICE_ROLE_KEY`が必要です。リアクション送信はこのキーを使うサーバーAPIだけが行い、キーをブラウザへ公開しません。
 
 リアクションは送信時点の参加者一覧に含まれる各ユーザーの非公開チャンネルへ配信します。受信権限は本人のチャンネルかつ参加中のルームに限定します。退出後のユーザーは次の送信の宛先に含めないため、接続中にキャッシュされた受信権限への依存を避けています。履歴は保存せず、[Broadcast REST API](https://supabase.com/docs/guides/realtime/broadcast#broadcast-using-the-rest-api)を使います（メッセージをDBに保存する`realtime.send()`は使いません）。再接続や途中参加で過去のスタンプは再配信しません。
@@ -221,15 +113,7 @@ supabase/migrations/20260917010000_fix_stale_data_cleanup.sql
 
 最初の`20260828010000_schedule_stale_data_cleanup.sql`を適用したときだけ、既存ルームの`last_activity_at`と既存ユーザーの`last_seen_at`が適用時刻で初期化されます。そのため、新規導入直後に古いデータが削除されることはありません。既存環境へ修正マイグレーションだけを適用する場合は既存データを初期化せず、次回のCron実行から期限切れデータを削除できます。
 
-デプロイ時は、Supabase CLIでプロジェクトをリンクしたあと、保留中のマイグレーションを適用します。適用済みのマイグレーションファイルは書き換えず、新しいマイグレーションを追加してください。
-
-```bash
-supabase link --project-ref <PROJECT_REF>
-supabase db push --dry-run
-supabase db push
-```
-
-新規環境では`supabase db push`が`20260828010000_schedule_stale_data_cleanup.sql`によるCron登録と、続く`20260917010000_fix_stale_data_cleanup.sql`による関数修正をファイル名順に適用します。既存環境では保留中のマイグレーションだけが適用されるため、すでに登録済みのCronジョブは再登録されません。適用前に`supabase db push --dry-run`で対象マイグレーションを確認してください。適用後は、次のSQLでCron登録を読み取り専用で確認できます。これは登録を作成・変更しません。結果はスケジュールが`17 * * * *`、`active`が`true`であることを確認します。
+適用後は、次のSQLでCron登録を読み取り専用で確認できます。これは登録を作成・変更しません。結果はスケジュールが`17 * * * *`、`active`が`true`であることを確認します。
 
 ```sql
 select jobid, jobname, schedule, command, active
@@ -253,28 +137,12 @@ limit 20;
 
 `select * from public.cleanup_stale_stanparty_data();`は読み取り専用の確認ではありません。この関数は期限を超えたルーム、ゲームイベント、未参照の匿名ユーザーを実際に削除し、削除件数を返します。削除動作を手動で確認する場合だけ、検証用DBで実行してください。
 
-開発サーバーを起動します。
+</details>
 
-```bash
-npm run dev
-```
+ゲームごとの仕様とデプロイ時の注意は、[犯人は踊る](src/games/criminal-dances/README.md)、[あいうえバトル](src/games/aiue-battle/README.md)、[知ったかぶりショー](src/games/shittakaburi-show/README.md)、[スカル](src/games/skull/README.md)の各READMEにまとめています。
 
-ブラウザで[http://localhost:3000](http://localhost:3000)を開きます。
-
-### 確認コマンド
-
-```bash
-npm run lint
-npm run typecheck
-npm run test
-npm run build
-```
-
-## 制約・今後の改善
-
-### ピンチにひらめき！
-
-「ピンチにひらめき！」は2〜10人、1〜3ラウンドで遊べるStanPartyオリジナルゲームです。回答者が手札から1〜3個のアイテムを順番に選び、公開しながら解決策を説明します。ほかの参加者がアリ／ナシで投票し、アリが多ければ回答者に1点入ります。同数は失敗です。
+<details>
+<summary>ピンチにひらめき！のお題更新と複数端末での確認</summary>
 
 手札・未公開の選択順・投票内容は `private.pinch_hint_player_state` に保存し、本人向けのRPC以外では読めません。ルームの `game_state` には公開済みアイテム、投票済み人数、集計結果、得点だけを保存します。導入時は `supabase/migrations/20260907000000_add_pinch_hint.sql` を適用してください。固定のお題とアイテムは `src/games/pinch-hint/content.json` を単一の原稿として管理し、SQLのプールは生成スクリプトで更新します。
 
@@ -282,50 +150,9 @@ npm run build
 
 手動の複数端末確認では、回答者の順番選択が他端末に出ないこと、公開タップが全端末に同じ順で表示されること、回答者以外の全員が投票するまで集計されないこと、同数が失敗になること、途中でブラウザを閉じて再接続しても手札と公開済み状態が復元されることを確認してください。
 
-### 現在の制約
+</details>
 
-- 現在遊べるゲームは「エセ芸術家 ニューヨークへ行く」「Coyote Online Forehead」「ito」「AIにバレるな！」「AIにバレるな！お絵かき版」「ピンチにひらめき！」の6種類です。
-- ワンナイト人狼は基本的な画面構成のみ実装しており、ゲームとして遊べる状態にはなっていません。
-- ゲーム進行中の人数変更には対応していないため、ゲーム画面には途中退出の操作を設けていません。
-- 匿名認証のユーザー情報はブラウザのセッションに依存するため、別の端末やブラウザから同じ利用者として再参加することはできません。
-- itoの秘密の数字は通常画面では本人だけに表示しますが、ゲーム状態を共有しているため、参加者がブラウザの開発者ツールを使えば確認できます。
-- Coyoteとitoのルール処理には単体テストがありますが、エセ芸術家や共通ルーム機能の自動テストは未導入です。
-- GitHub ActionsによるCIは未導入です。
-- 新しいSupabase環境をゼロから構築するための初期テーブル定義が、マイグレーションとして整備されていません。
+### 利用上の制約
 
-### 今後の改善
-
-- [ ] ワンナイト人狼を完成させる
-- [ ] itoへアカイイトやニジノイトなどのルールを追加する
-- [ ] 通信切断後の再接続とゲーム復帰処理を改善する
-- [ ] 初期テーブル、RLS、Realtime設定、DB関数を含むマイグレーションを整備する
-- [ ] `.env.example`を追加し、ローカル環境を再現しやすくする
-- [ ] エセ芸術家と共通ルーム機能の単体テストを追加する
-- [ ] ルーム作成からゲーム終了までのE2Eテストを追加する
-- [ ] GitHub Actionsでlint、型チェック、テスト、ビルドを自動実行する
-
-### 知ったかぶりショー
-
-3〜14人で遊べる会話・ブラフゲームを追加しています。公開前に
-`supabase/migrations/20261123000000_add_shittakaburi_show.sql` を適用し、
-サーバー環境に `SUPABASE_SERVICE_ROLE_KEY` を設定してください。
-秘密の投稿・出題者・未確定の投票は公開ルーム状態に保存せず、認証済みAPIから
-本人用の情報だけを返します。遊び方、デプロイと制限事項は
-[src/games/shittakaburi-show/README.md](src/games/shittakaburi-show/README.md) を参照してください。
-
-### スカル
-
-`supabase/migrations/20261126000000_add_skull.sql` を適用し、アプリのサーバー環境に
-`SUPABASE_SERVICE_ROLE_KEY` を設定してください。ゲームの進行は `/api/skull` が認証付きで処理し、
-伏せたディスクと失ったディスクの種類は共有ルームデータに含めません。
-
-3〜6人で遊べます。各プレイヤーは花3枚とドクロ1枚で始め、ラウンドの最初に1枚ずつ伏せます。
-場に置くか宣言するかを順番に選び、最初の宣言の後は枚数を増やすかパスします。
-最高の宣言者は自分の山から先に、各山の上から1枚ずつめくります。宣言数の花をめくると成功です。
-ドクロが出たら失敗で、自分のドクロなら残っているディスクから1枚を自分で選んで失います。
-他の人のドクロなら、場に置いた分を含む自分のディスクからランダムで1枚を失います。
-2回成功するか、最後までディスクが残った1人が勝ちです。
-
-最初の先手はランダムです。次の先手はチャレンジした人です。その人が脱落した場合はドクロを
-出した人が先手になり、自分のドクロで脱落した場合は本人が残っている人から次の先手を選びます。
-ホストがラウンド結果から次に進みます。最後の1枚を追加で選べるオプションはありません。
+- 匿名ユーザーの識別はブラウザのセッションに依存します。別の端末から同じ名前で入っても、元の参加者としては復帰できません。
+- itoの数字は画面上で本人だけに表示しますが、参加者間でゲーム状態を共有しています。
